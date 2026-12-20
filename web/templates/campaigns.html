@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Campañas y Monitor — Growth Suite{% endblock %}
+
+{% block page_header %}
+<div class="min-w-0">
+  <h1 class="text-[20px] leading-[1.2] font-bold text-[#050505]">Campañas y Monitor</h1>
+  <p class="text-[12px] text-[#65676B] mt-0.5">{{ rows|length }} campaña(s) registrada(s) en la base local</p>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+  <form method="post" action="/campaigns/monitor">
+    <button type="submit" class="h-9 px-4 rounded-[6px] bg-[#1B74E4] hover:bg-[#1877F2] text-white text-[14px] font-semibold transition-colors whitespace-nowrap">
+      Ejecutar monitor
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if created %}
+<div class="mb-4 px-4 py-3 rounded-[8px] bg-white border border-[#DADDE1] border-l-4 border-l-[#1E7E34] shadow-card text-[14px] text-[#050505]">
+  Campaña #{{ created }} creada correctamente en estado obligatorio <strong>PAUSED</strong>.
+</div>
+{% endif %}
+{% if monitored is not none %}
+<div class="mb-4 px-4 py-3 rounded-[8px] bg-white border border-[#DADDE1] border-l-4 border-l-[#1877F2] shadow-card text-[14px] text-[#050505]">
+  Monitor ejecutado en solo lectura sobre <strong>{{ monitored }}</strong> campaña(s).
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-4 px-4 py-3 rounded-[8px] bg-white border border-[#DADDE1] border-l-4 border-l-[#D93616] shadow-card text-[14px] text-[#D93616]">
+  {{ error }}
+</div>
+{% endif %}
+
+{% if not rows %}
+<div class="p-10 text-center rounded-[8px] bg-white border border-[#DADDE1] shadow-card text-[#65676B] text-[14px]">
+  Aún no hay campañas registradas. Selecciona publicaciones en <a href="/" class="text-[#1877F2] hover:underline font-medium">Biblioteca</a>.
+</div>
+{% else %}
+<div class="space-y-4">
+  {% for item in rows %}
+  {% set c = item.campaign %}
+  <article class="p-4 rounded-[8px] bg-white border border-[#DADDE1] shadow-card space-y-3">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="text-[15px] font-bold text-[#050505]">{{ c.name }}</h2>
+        <p class="text-[12px] text-[#65676B] mt-0.5">Ref. local #{{ c.id }}</p>
+      </div>
+      <span class="px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#E6F4EA] text-[#1E7E34]">
+        {{ c.status }}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-[6px] bg-[#F7F8FA] border border-[#DADDE1] text-[13px]">
+      <div>
+        <div class="text-[11px] font-semibold text-[#65676B]">Presupuesto diario</div>
+        <div class="font-bold text-[#050505] mt-0.5">{{ "%.2f"|format(c.daily_budget) }} {{ c.currency }}</div>
+      </div>
+      <div>
+        <div class="text-[11px] font-semibold text-[#65676B]">Presupuesto semanal (×7)</div>
+        <div class="font-bold text-[#1877F2] mt-0.5">{{ "%.2f"|format(item.weekly_budget) }} {{ c.currency }}</div>
+      </div>
+      <div>
+        <div class="text-[11px] font-semibold text-[#65676B]">Calendario</div>
+        <div class="font-medium text-[#050505] mt-0.5 text-[12px]">
+          {% if item.start_display or item.end_display %}
+            {{ item.start_display or "Inmediato" }} → {{ item.end_display or "Sin fecha fin" }}
+          {% else %}
+            Entrega continua
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-1">
+      <div class="text-[12px] font-semibold text-[#65676B] mb-2">Anuncios incluidos ({{ item.ads|length }})</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+        {% for ad in item.ads %}
+        <div class="p-2.5 rounded-[6px] bg-white border border-[#DADDE1] text-[12px]">
+          <div class="font-semibold text-[#050505] truncate">{{ ad.ad_name }}</div>
+          <div class="flex items-center justify-between gap-2 mt-1 text-[11px] text-[#65676B]">
+            <span class="truncate">Video/Post {{ ad.creative_source_id or 'N/D' }}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-[#F2F3F5] text-[#1C1E21] font-medium shrink-0">{{ ad.status }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if item.latest_metric %}
+    <div class="pt-3 border-t border-[#E4E6EB] flex flex-wrap gap-4 text-[12px] text-[#65676B]">
+      <span>Última métrica ({{ item.latest_metric.metric_date }}):</span>
+      <span>Gasto: <strong class="text-[#050505]">{{ item.latest_metric.spend }} {{ c.currency }}</strong></span>
+      <span>Impresiones: <strong class="text-[#050505]">{{ item.latest_metric.impressions }}</strong></span>
+      <span>Clics: <strong class="text-[#050505]">{{ item.latest_metric.clicks }}</strong></span>
+      <span>Conversaciones: <strong class="text-[#050505]">{{ item.latest_metric.conversations_started }}</strong></span>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

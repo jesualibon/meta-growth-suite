@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "presets": {
+    "whatsapp_video_core": {
+      "description": "Ubicaciones de video con alta intención hacia WhatsApp (Facebook + Instagram, sin Audience Network).",
+      "publisher_platforms": ["facebook", "instagram"],
+      "excluded_platforms": ["audience_network"],
+      "facebook_positions": ["feed", "facebook_reels", "story"],
+      "instagram_positions": ["stream", "reels", "story"],
+      "preferred_aspect_ratios": ["9:16", "4:5"]
+    },
+    "reels_first_video": {
+      "description": "Prioridad a Reels e Historias verticales 9:16 para reutilizar prueba social de `publisher`.",
+      "publisher_platforms": ["facebook", "instagram"],
+      "excluded_platforms": ["audience_network"],
+      "facebook_positions": ["facebook_reels", "story"],
+      "instagram_positions": ["reels", "story"],
+      "preferred_aspect_ratios": ["9:16"]
+    },
+    "wa_me_no_audience_network": {
+      "description": "Tráfico a enlace wa.me excluyendo estrictamente Audience Network para evitar clics accidentales.",
+      "publisher_platforms": ["facebook", "instagram"],
+      "excluded_platforms": ["audience_network", "messenger"],
+      "facebook_positions": ["feed", "facebook_reels"],
+      "instagram_positions": ["stream", "reels"],
+      "preferred_aspect_ratios": ["9:16", "4:5"]
+    }
+  }
+}

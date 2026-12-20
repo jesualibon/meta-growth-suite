@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}Crear campaña — Growth Suite{% endblock %}
+
+{% block page_header %}
+<div class="min-w-0">
+  <h1 class="text-[20px] leading-[1.2] font-bold text-[#050505]">Crear campaña</h1>
+  <p class="text-[12px] text-[#65676B] mt-0.5">Ajusta publicaciones, texto, presupuesto y fechas. Todo se crea en estado PAUSED.</p>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+  <a href="/" class="h-9 px-3 rounded-[6px] bg-white border border-[#CED0D4] hover:bg-[#F2F3F5] text-[#050505] text-[14px] font-semibold flex items-center">
+    Volver a Biblioteca
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="mb-4 px-4 py-3 rounded-[8px] bg-white border border-[#DADDE1] border-l-4 border-l-[#D93616] shadow-card text-[14px] text-[#D93616]">
+  <strong>Revisa los datos:</strong> {{ error }}
+</div>
+{% endif %}
+
+{% if not selected_draft %}
+<div class="p-8 rounded-[8px] bg-white border border-[#DADDE1] shadow-card text-[#1C1E21] text-[14px]">
+  No hay estrategias validadas en la base local. Genera primero un borrador con <code>.venv/bin/cli plan ...</code>.
+</div>
+{% else %}
+<form id="campaign-create-form" method="post" action="/campaigns/create" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+  <!-- Columna izquierda: Únicamente controles editables -->
+  <div class="lg:col-span-7 space-y-4">
+    <!-- Tarjeta 1: Estrategia y publicaciones -->
+    <section class="p-4 rounded-[8px] bg-white border border-[#DADDE1] shadow-card space-y-4">
+      <div>
+        <h2 class="text-[15px] font-bold text-[#050505]">1. Estrategia y publicaciones</h2>
+        <p class="text-[12px] text-[#65676B]">Al cambiar la estrategia se actualizan automáticamente copy, segmentación y preguntas rápidas.</p>
+      </div>
+
+      <div>
+        <label for="draft-selector" class="block text-[12px] font-semibold text-[#65676B] mb-1">Estrategia base</label>
+        <select id="draft-selector" name="draft_id" class="w-full h-9 rounded-[6px] bg-white border border-[#CED0D4] px-3 text-[14px] text-[#050505] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 focus:border-[#1877F2]">
+          {% for d in drafts %}
+          <option value="{{ d.id }}" {% if d.id == selected_draft.id %}selected{% endif %}>
+            #{{ d.id }} · {{ d.display_label }} ({{ "%.2f"|format(d.daily_budget) }} {{ d.currency }}/día)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#65676B]">
+          Publicaciones seleccionadas ({{ selected_videos|length }})
+        </div>
+        {% if selected_videos %}
+        <div class="space-y-2" id="selected-videos-list">
+          {% for v in selected_videos %}
+          <div class="js-video-chip flex items-center gap-3 p-2.5 rounded-[8px] bg-[#F7F8FA] border border-[#DADDE1]" data-video-id="{{ v.meta_video_id }}">
+            <input type="hidden" name="video_ids" value="{{ v.meta_video_id }}" />
+            {% if v.thumbnail_url %}
+            <img src="{{ v.thumbnail_url }}" alt="Miniatura" class="w-14 h-14 rounded-[6px] object-cover shrink-0 border border-[#DADDE1]" />
+            {% else %}
+            <div class="w-14 h-14 rounded-[6px] bg-[#E4E6EB] flex items-center justify-center text-[11px] text-[#65676B] shrink-0">Video</div>
+            {% endif %}
+            <div class="min-w-0 flex-1">
+              <div class="text-[13px] font-semibold text-[#050505] truncate">{{ v.description }}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-[#65676B]">
+                {% if v.duration_sec %}<span>{{ "%.0f"|format(v.duration_sec) }} s</span>{% endif %}
+                {% if v.views is not none %}<span>· {{ "{:,}".format(v.views) }} vistas</span>{% endif %}
+                <span class="px-1.5 py-0.5 rounded-full bg-white border border-[#DADDE1] text-[#1C1E21] font-medium">{{ v.angle_label }}</span>
+                {% if v.is_long %}
+                <span class="px-1.5 py-0.5 rounded-full bg-[#E7F3FF] text-[#1877F2] font-semibold">Solo Facebook</span>
+                {% endif %}
+              </div>
+            </div>
+            <button type="button" class="js-remove-video h-8 w-8 rounded-[6px] border border-[#CED0D4] bg-white hover:bg-[#F2F3F5] text-[#65676B] hover:text-[#D93616] text-[14px] font-semibold shrink-0" title="Quitar publicación" data-video-id="{{ v.meta_video_id }}">
+              ×
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-3 rounded-[6px] bg-[#F7F8FA] border border-dashed border-[#CED0D4] text-[13px] text-[#65676B]">
+          Aún no hay publicaciones seleccionadas. Agrega un ID abajo o vuelve a <a href="/" class="text-[#1877F2] hover:underline font-medium">Biblioteca</a>.
+        </div>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="extra-video-id" class="block text-[12px] font-semibold text-[#65676B] mb-1">Agregar otra publicación por ID (opcional)</label>
+        <input id="extra-video-id" type="text" name="extra_video_id" placeholder="Ej. 900000000000001" class="w-full h-9 rounded-[6px] bg-white border border-[#CED0D4] px-3 text-[14px] text-[#050505] placeholder:text-[#65676B] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 focus:border-[#1877F2]" />
+      </div>
+    </section>
+
+    <!-- Tarjeta 2: Descripción / copy del anuncio -->
+    <section class="p-4 rounded-[8px] bg-white border border-[#DADDE1] shadow-card space-y-3">
+      <div>
+        <h2 class="text-[15px] font-bold text-[#050505]">2. Descripción del anuncio</h2>
+        <p class="text-[12px] text-[#65676B]">Texto principal visible sobre el video. Se valida automáticamente antes de enviar.</p>
+      </div>
+      <div>
+        <textarea id="primary-text-input" name="primary_text" rows="4" class="w-full rounded-[6px] bg-white border border-[#CED0D4] px-3 py-2 text-[14px] text-[#050505] placeholder:text-[#65676B] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 focus:border-[#1877F2]" placeholder="Escribe el texto principal del anuncio...">{{ primary_text }}</textarea>
+        <div class="mt-1 flex items-center justify-between text-[12px] text-[#65676B]">
+          <span>Revisión de políticas activa en modo estricto.</span>
+          <span id="primary-text-count">0 caracteres</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tarjeta 3: Presupuesto y calendario -->
+    <section class="p-4 rounded-[8px] bg-white border border-[#DADDE1] shadow-card space-y-4">
+      <div>
+        <h2 class="text-[15px] font-bold text-[#050505]">3. Presupuesto y calendario</h2>
+        <p class="text-[12px] text-[#65676B]">Zona horaria local: -06:00. Si defines fecha fin, debe ser al menos 24 horas después del inicio.</p>
+      </div>
+
+      <div class="max-w-xs">
+        <label for="daily-budget-input" class="block text-[12px] font-semibold text-[#65676B] mb-1">
+          Presupuesto diario ({{ selected_draft.currency }} · máx. {{ "%.2f"|format(max_daily_budget) }})
+        </label>
+        <input id="daily-budget-input" type="number" step="0.01" min="1" name="daily_budget" value="{{ daily_budget }}" data-max-budget="{{ max_daily_budget }}" data-currency="{{ selected_draft.currency }}" class="w-full h-9 rounded-[6px] bg-white border border-[#CED0D4] px-3 text-[14px] text-[#050505] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 focus:border-[#1877F2]" />
+        <p id="budget-inline-warning" class="hidden mt-1 text-[12px] text-[#D93616] font-medium"></p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="start-time-input" class="block text-[12px] font-semibold text-[#65676B] mb-1">Inicio (opcional · -06:00)</label>
+          <input id="start-time-input" type="datetime-local" name="start_time" value="{{ start_time_str }}" class="w-full h-9 rounded-[6px] bg-white border border-[#CED0D4] px-3 text-[14px] text-[#050505] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 focus:border-[#1877F2]" />
+        </div>
+        <div>
+          <label for="end-time-input" class="block text-[12px] font-semibold text-[#65676B] mb-1">Fin (opcional · mín. 24 h)</label>
+          <input id="end-time-input" type="datetime-local" name="end_time" value="{{ end_time_str }}" class="w-full h-9 rounded-[6px] bg-white border border-[#CED0D4] px-3 text-[14px] text-[#050505] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 focus:border-[#1877F2]" />
+        </div>
+      </div>
+      <p id="schedule-inline-warning" class="hidden text-[12px] text-[#D93616] font-medium"></p>
+    </section>
+
+    <!-- Confirmación obligatoria -->
+    <section class="p-4 rounded-[8px] bg-white border border-[#DADDE1] border-l-4 border-l-[#1B74E4] shadow-card">
+      <label class="flex items-start gap-2.5 text-[14px] text-[#050505] cursor-pointer">
+        <input type="checkbox" name="confirmed" class="mt-0.5 w-4 h-4 accent-[#1877F2] shrink-0" required />
+        <span>
+          Confirmo crear esta campaña y <strong>{{ selected_videos|length or "sus" }}</strong> anuncio(s) en estado obligatorio <strong>PAUSED</strong> (gasto $0 hasta activación manual).
+        </span>
+      </label>
+    </section>
+  </div>
+
+  <!-- Columna derecha: Resumen fijo (sticky) solo lectura -->
+  <aside class="lg:col-span-5 lg:sticky lg:top-[84px] space-y-4">
+    <div class="rounded-[8px] bg-white border border-[#DADDE1] shadow-card overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#DADDE1] flex items-center justify-between gap-2">
+        <h2 class="text-[15px] font-bold text-[#050505]">Resumen en vivo</h2>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E6F4EA] text-[#1E7E34]">PAUSED</span>
+      </div>
+
+      <div class="p-4 space-y-4 text-[13px]">
+        <!-- Presupuesto en vivo -->
+        <div class="p-3 rounded-[6px] bg-[#F7F8FA] border border-[#DADDE1] space-y-1.5">
+          <div class="text-[12px] font-semibold text-[#65676B] uppercase tracking-wide">Presupuesto</div>
+          <div class="flex justify-between">
+            <span class="text-[#65676B]">Diario</span>
+            <strong id="summary-daily" class="text-[#050505]">{{ daily_budget }} {{ selected_draft.currency }}</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-[#65676B]">Semanal estimado (×7)</span>
+            <strong id="summary-weekly" class="text-[#1877F2]">{{ "%.2f"|format(weekly_budget) }} {{ selected_draft.currency }}</strong>
+          </div>
+          <div id="summary-period-row" class="hidden flex justify-between pt-1.5 mt-1 border-t border-[#DADDE1]">
+            <span class="text-[#65676B]" id="summary-period-label">Total del periodo</span>
+            <strong id="summary-period-total" class="text-[#050505]"></strong>
+          </div>
+          <div id="summary-dates-note" class="text-[11px] text-[#65676B] pt-0.5">Entrega continua (sin fecha fin)</div>
+        </div>
+
+        <!-- Datos generales -->
+        <div class="space-y-1.5">
+          <div class="text-[12px] font-semibold text-[#65676B]">Datos generales</div>
+          <div class="flex justify-between gap-2"><span class="text-[#65676B]">Objetivo</span><span class="text-[#050505] font-medium text-right">{{ selected_draft.objective_label }}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[#65676B]">WhatsApp destino</span><span class="text-[#050505] font-medium text-right">{{ whatsapp_number }}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-[#65676B]">Anuncios</span><span class="text-[#050505] font-medium text-right">{{ selected_videos|length }} publicación(es)</span></div>
+          <div class="flex justify-between gap-2 items-center">
+            <span class="text-[#65676B]">Ubicaciones</span>
+            {% if auto_fb_only %}
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E7F3FF] text-[#1877F2]">Solo Facebook (&gt; 60 s)</span>
+            {% else %}
+            <span class="text-[#050505] font-medium">Automáticas estándar</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Segmentación aplicada -->
+        <div class="pt-3 border-t border-[#E4E6EB] space-y-2.5">
+          <div class="text-[12px] font-semibold text-[#65676B]">Segmentación aplicada</div>
+          <div class="flex justify-between gap-2"><span class="text-[#65676B]">Edades</span><span class="text-[#050505] font-medium">{{ selected_draft.age_range }}</span></div>
+
+          <div>
+            <div class="text-[12px] text-[#65676B] mb-1">Ciudades ({{ selected_draft.cities|length }})</div>
+            {% if selected_draft.cities %}
+            <div class="flex flex-wrap gap-1.5">
+              {% for city in selected_draft.cities %}
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F2F3F5] text-[#1C1E21] border border-[#DADDE1]">{{ city }}</span>
+              {% endfor %}
+            </div>
+            {% else %}
+            <span class="text-[12px] text-[#65676B]">Sin ciudades definidas</span>
+            {% endif %}
+          </div>
+
+          <div>
+            <div class="text-[12px] text-[#65676B] mb-1">Intereses ({{ selected_draft.interests|length }})</div>
+            {% if selected_draft.interests %}
+            <div class="flex flex-wrap gap-1.5">
+              {% for interest in selected_draft.interests %}
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E7F3FF] text-[#1877F2]">{{ interest }}</span>
+              {% endfor %}
+            </div>
+            {% else %}
+            <span class="text-[12px] text-[#65676B]">Audiencia amplia</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Preguntas automáticas de WhatsApp (solo lectura) -->
+        <div class="pt-3 border-t border-[#E4E6EB] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-semibold text-[#65676B]">Preguntas automáticas de WhatsApp</span>
+            <span class="text-[11px] text-[#65676B]">Solo lectura</span>
+          </div>
+          <p class="text-[12px] text-[#1C1E21] bg-[#F7F8FA] border border-[#DADDE1] rounded-[6px] p-2.5 leading-snug">
+            {{ selected_draft.welcome_template.greeting }}
+          </p>
+          <ul class="space-y-1">
+            {% for q in selected_draft.welcome_template.ice_breakers %}
+            <li class="text-[12px] text-[#1C1E21] flex items-start gap-2">
+              <span class="w-4 h-4 rounded-full bg-[#E7F3FF] text-[#1877F2] text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">{{ loop.index }}</span>
+              <span>{{ q }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <button type="submit" id="submit-campaign-btn" class="w-full h-10 rounded-[6px] bg-[#1B74E4] hover:bg-[#1877F2] text-white text-[14px] font-semibold transition-colors">
+          Crear campaña en PAUSED
+        </button>
+      </div>
+    </div>
+  </aside>
+</form>
+
+<script>
+  (function () {
+    const draftSelect = document.getElementById('draft-selector');
+    const budgetInput = document.getElementById('daily-budget-input');
+    const startInput = document.getElementById('start-time-input');
+    const endInput = document.getElementById('end-time-input');
+    const copyInput = document.getElementById('primary-text-input');
+    const copyCount = document.getElementById('primary-text-count');
+    const summaryDaily = document.getElementById('summary-daily');
+    const summaryWeekly = document.getElementById('summary-weekly');
+    const periodRow = document.getElementById('summary-period-row');
+    const periodLabel = document.getElementById('summary-period-label');
+    const periodTotal = document.getElementById('summary-period-total');
+    const datesNote = document.getElementById('summary-dates-note');
+    const budgetWarning = document.getElementById('budget-inline-warning');
+    const scheduleWarning = document.getElementById('schedule-inline-warning');
+
+    function currentVideoIds() {
+      return Array.from(document.querySelectorAll('input[name="video_ids"]'))
+        .map((el) => el.value.trim())
+        .filter(Boolean);
+    }
+
+    function navigateWithSelection(draftId, videoIds) {
+      const params = new URLSearchParams();
+      if (draftId) params.set('draft_id', draftId);
+      videoIds.forEach((id) => params.append('video_ids', id));
+      window.location.href = '/campaigns/new?' + params.toString();
+    }
+
+    if (draftSelect) {
+      draftSelect.addEventListener('change', function () {
+        navigateWithSelection(draftSelect.value, currentVideoIds());
+      });
+    }
+
+    document.querySelectorAll('.js-remove-video').forEach((btn) => {
+      btn.addEventListener('click', function () {
+        const vidToRemove = btn.getAttribute('data-video-id');
+        const nextIds = currentVideoIds().filter((id) => id !== vidToRemove);
+        navigateWithSelection(draftSelect ? draftSelect.value : '', nextIds);
+      });
+    });
+
+    function updateCopyCount() {
+      if (copyInput && copyCount) {
+        const len = copyInput.value.length;
+        copyCount.textContent = len === 1 ? '1 carácter' : len + ' caracteres';
+      }
+    }
+
+    function fmt(val, currency) {
+      return val.toFixed(2) + ' ' + currency;
+    }
+
+    function updateLiveSummary() {
+      if (!budgetInput) return;
+      const currency = budgetInput.getAttribute('data-currency') || 'MXN';
+      const maxBudget = parseFloat(budgetInput.getAttribute('data-max-budget') || '0');
+      const daily = parseFloat(budgetInput.value || '0');
+
+      if (!Number.isNaN(daily) && daily > 0) {
+        summaryDaily.textContent = fmt(daily, currency);
+        summaryWeekly.textContent = fmt(daily * 7, currency);
+        if (maxBudget > 0 && daily > maxBudget) {
+          budgetWarning.textContent = 'Supera el límite diario permitido de ' + fmt(maxBudget, currency) + '.';
+          budgetWarning.classList.remove('hidden');
+        } else {
+          budgetWarning.classList.add('hidden');
+        }
+      } else {
+        summaryDaily.textContent = '0.00 ' + currency;
+        summaryWeekly.textContent = '0.00 ' + currency;
+        budgetWarning.classList.add('hidden');
+      }
+
+      const startVal = startInput ? startInput.value : '';
+      const endVal = endInput ? endInput.value : '';
+      if (startVal && endVal) {
+        const startDate = new Date(startVal + ':00-06:00');
+        const endDate = new Date(endVal + ':00-06:00');
+        const diffHours = (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60);
+        if (diffHours < 24) {
+          scheduleWarning.textContent = 'La fecha de fin debe ser al menos 24 horas posterior a la de inicio.';
+          scheduleWarning.classList.remove('hidden');
+          periodRow.classList.add('hidden');
+          datesNote.textContent = 'Revisa el rango de fechas';
+        } else {
+          scheduleWarning.classList.add('hidden');
+          const days = diffHours / 24;
+          const total = (Number.isNaN(daily) || daily <= 0) ? 0 : daily * days;
+          periodLabel.textContent = 'Total estimado (' + days.toFixed(days % 1 === 0 ? 0 : 1) + ' días)';
+          periodTotal.textContent = fmt(total, currency);
+          periodRow.classList.remove('hidden');
+          datesNote.textContent = startVal.replace('T', ' ') + ' → ' + endVal.replace('T', ' ') + ' (-06:00)';
+        }
+      } else if (startVal) {
+        scheduleWarning.classList.add('hidden');
+        periodRow.classList.add('hidden');
+        datesNote.textContent = 'Inicio: ' + startVal.replace('T', ' ') + ' (-06:00) · Sin fecha fin';
+      } else if (endVal) {
+        scheduleWarning.classList.add('hidden');
+        periodRow.classList.add('hidden');
+        datesNote.textContent = 'Fin: ' + endVal.replace('T', ' ') + ' (-06:00)';
+      } else {
+        scheduleWarning.classList.add('hidden');
+        periodRow.classList.add('hidden');
+        datesNote.textContent = 'Entrega continua (sin fecha fin)';
+      }
+    }
+
+    if (copyInput) copyInput.addEventListener('input', updateCopyCount);
+    if (budgetInput) budgetInput.addEventListener('input', updateLiveSummary);
+    if (startInput) startInput.addEventListener('input', updateLiveSummary);
+    if (endInput) endInput.addEventListener('input', updateLiveSummary);
+    updateCopyCount();
+    updateLiveSummary();
+  })();
+</script>
+{% endif %}
+{% endblock %}

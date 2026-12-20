@@ -1,0 +1,122 @@
+{
+  "version": "1.2",
+  "requires_meta_targeting_search": true,
+  "note": "Todas las semillas son candidatos textuales que DEBEN validarse contra Meta Targeting Search y Delivery Estimate antes de usarse en un AdSet.",
+  "intent_categories": {
+    "mlm_wellness_business": {
+      "description": "Captación de socios/distribuidores para negocio de bienestar y venta directa",
+      "interest_search_seeds": [
+        "Venta directa",
+        "Emprendimiento",
+        "Liderazgo",
+        "Pequeñas empresas",
+        "Marketing digital",
+        "Desarrollo personal"
+      ],
+      "recommended_age_min": 25,
+      "recommended_age_max": 55,
+      "allowed_topics": [
+        "Business and industry",
+        "Entrepreneurship",
+        "Personal finance",
+        "Career",
+        "Marketing"
+      ],
+      "whatsapp_prefill_template": "Hola, me interesa conocer el proyecto de distribución de bienestar y cómo participar como socio."
+    },
+    "epigenetic_health": {
+      "description": "Venta de suplementación epigenética, salud integral y bienestar celular",
+      "interest_search_seeds": [
+        "Suplementos",
+        "Nutrición",
+        "Vida saludable",
+        "Dieta saludable",
+        "Fitness y bienestar"
+      ],
+      "recommended_age_min": 30,
+      "recommended_age_max": 60,
+      "allowed_topics": [
+        "Fitness and wellness",
+        "Health",
+        "Personal care",
+        "Nutrition",
+        "Beauty"
+      ],
+      "whatsapp_prefill_template": "Hola, quiero información sobre los suplementos de bienestar celular y cómo pedirlos por WhatsApp."
+    },
+    "high_intent_ecommerce": {
+      "description": "Compradores acostumbrados a cotizar y cerrar compras en línea",
+      "interest_search_seeds": [
+        "Compras en línea",
+        "Comercio electrónico",
+        "Tiendas en línea",
+        "Ofertas y descuentos"
+      ],
+      "recommended_age_min": 22,
+      "recommended_age_max": 52
+    },
+    "local_services_booking": {
+      "description": "Clientes de servicios locales que agendan cita o piden presupuesto por WhatsApp",
+      "interest_search_seeds": [
+        "Pequeñas empresas",
+        "Servicios locales",
+        "Atención al cliente",
+        "Emprendimiento"
+      ],
+      "recommended_age_min": 24,
+      "recommended_age_max": 55
+    },
+    "b2b_wholesale": {
+      "description": "Compradores mayoristas, distribuidores y dueños de negocio",
+      "interest_search_seeds": [
+        "Administración de empresas",
+        "Comercio mayorista",
+        "Pequeña y mediana empresa",
+        "Emprendedores"
+      ],
+      "recommended_age_min": 25,
+      "recommended_age_max": 58
+    },
+    "beauty_wellness": {
+      "description": "Cuidado personal, estética, salud y productos de consumo frecuente",
+      "interest_search_seeds": [
+        "Cuidado de la piel",
+        "Belleza",
+        "Salud y bienestar",
+        "Cosméticos"
+      ],
+      "recommended_age_min": 20,
+      "recommended_age_max": 50
+    }
+  },
+  "irrelevant_interest_blocklist": {
+    "generic_names": [
+      "education",
+      "educacion",
+      "society",
+      "sociedad",
+      "school",
+      "escuela",
+      "university",
+      "universidad"
+    ],
+    "blocked_topics": [
+      "Education",
+      "News and entertainment",
+      "Politics and social issues",
+      "Games",
+      "Travel, places and events"
+    ]
+  },
+  "copy_buying_phrases_es": [
+    "Escríbenos por WhatsApp para cotizar hoy mismo",
+    "Pregunta por precio, disponibilidad y envío inmediato",
+    "Atención personalizada por WhatsApp sin compromiso",
+    "Conoce cómo sumarte al proyecto de bienestar directo por WhatsApp"
+  ],
+  "low_quality_click_exclusions": {
+    "exclude_publisher_platforms": ["audience_network"],
+    "avoid_broad_gamers_under_20": true,
+    "minimum_recommended_age": 20
+  }
+}

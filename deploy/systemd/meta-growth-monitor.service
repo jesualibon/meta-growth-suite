@@ -1,0 +1,17 @@
+[Unit]
+Description=Meta Growth Suite - Monitor diario de costos e insights (solo lectura)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/meta-growth-suite
+EnvironmentFile=/home/ubuntu/meta-growth-suite/.env
+ExecStart=/home/ubuntu/meta-growth-suite/.venv/bin/cli monitor --json-output
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=meta-growth-monitor
+NoNewPrivileges=true
+PrivateTmp=true

@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# SQLite & local data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+data/
+backups/
+logs/
+
+# Videos & local scratch notes
+*.mp4
+transcript*
+gemini-code-*.txt

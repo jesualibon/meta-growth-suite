@@ -1,0 +1,16 @@
+[Unit]
+Description=Meta Growth Suite - Respaldo diario en caliente de SQLite WAL
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/meta-growth-suite
+EnvironmentFile=/home/ubuntu/meta-growth-suite/.env
+ExecStart=/bin/bash -euo pipefail -c 'mkdir -p backups && sqlite3 "${DB_PATH:-./data/meta_growth.db}" ".timeout 5000" ".backup '\''backups/meta_growth_$(date -u +%%Y%%m%%d_%%H%%M%%S).db'\''" && find backups -maxdepth 1 -type f -name "meta_growth_*.db" -mtime +14 -delete'
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=meta-growth-backup
+NoNewPrivileges=true
+PrivateTmp=true

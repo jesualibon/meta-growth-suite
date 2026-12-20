@@ -1,0 +1,11 @@
+[Unit]
+Description=Meta Growth Suite - Ejecutar monitor de costos cada 6 horas
+
+[Timer]
+OnCalendar=00/6:00:00
+RandomizedDelaySec=300
+Persistent=true
+Unit=meta-growth-monitor.service
+
+[Install]
+WantedBy=timers.target

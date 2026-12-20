@@ -1,0 +1,11 @@
+[Unit]
+Description=Meta Growth Suite - Respaldo diario de SQLite WAL (03:30 UTC)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=600
+Persistent=true
+Unit=meta-growth-backup.service
+
+[Install]
+WantedBy=timers.target

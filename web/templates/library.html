@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Biblioteca de Publicaciones — Growth Suite{% endblock %}
+
+{% block page_header %}
+<div class="min-w-0">
+  <h1 class="text-[20px] leading-[1.2] font-bold text-[#050505]">Biblioteca de Publicaciones</h1>
+  <p class="text-[12px] text-[#65676B] mt-0.5">{{ videos|length }} publicación(es) en catálogo local · ordenadas por desempeño</p>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+  <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 h-8 rounded-full text-[12px] font-semibold bg-[#E7F3FF] text-[#1877F2]">
+    PAUSED obligatorio
+  </span>
+  <form method="post" action="/sync">
+    <button type="submit" class="h-9 px-4 rounded-[6px] bg-[#1B74E4] hover:bg-[#1877F2] text-white text-[14px] font-semibold transition-colors whitespace-nowrap">
+      Sincronizar historial completo
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if synced is not none %}
+<div class="mb-4 px-4 py-3 rounded-[8px] bg-white border border-[#DADDE1] border-l-4 border-l-[#1E7E34] shadow-card text-[14px] text-[#050505]">
+  Sincronización completada: <strong>{{ synced }}</strong> publicación(es) actualizadas en la base local (solo lectura).
+</div>
+{% endif %}
+{% if error %}
+<div class="mb-4 px-4 py-3 rounded-[8px] bg-white border border-[#DADDE1] border-l-4 border-l-[#D93616] shadow-card text-[14px] text-[#D93616]">
+  {{ error }}
+</div>
+{% endif %}
+
+<!-- Barra de filtros -->
+<form method="get" action="/" class="mb-4 p-4 rounded-[8px] bg-white border border-[#DADDE1] shadow-card flex flex-wrap items-end gap-3">
+  <div class="min-w-[190px] flex-1">
+    <label class="block text-[12px] font-semibold text-[#65676B] mb-1">Enfoque</label>
+    <select name="angle" class="w-full h-9 rounded-[6px] bg-white border border-[#CED0D4] px-3 text-[14px] text-[#050505] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 focus:border-[#1877F2]">
+      <option value="" {% if not filters.angle %}selected{% endif %}>Todos</option>
+      <option value="epigenetic_health" {% if filters.angle == 'epigenetic_health' %}selected{% endif %}>Bienestar / Epigenética</option>
+      <option value="mlm_wellness_business" {% if filters.angle == 'mlm_wellness_business' %}selected{% endif %}>Socios / Distribución</option>
+      <option value="hybrid" {% if filters.angle == 'hybrid' %}selected{% endif %}>Híbrido</option>
+      <option value="general" {% if filters.angle == 'general' %}selected{% endif %}>General</option>
+    </select>
+  </div>
+  <div class="w-40">
+    <label class="block text-[12px] font-semibold text-[#65676B] mb-1">Vistas mínimas</label>
+    <input type="number" name="min_views" min="0" value="{{ filters.min_views }}" class="w-full h-9 rounded-[6px] bg-white border border-[#CED0D4] px-3 text-[14px] text-[#050505] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 focus:border-[#1877F2]" />
+  </div>
+  <label class="h-9 px-3 rounded-[6px] border border-[#CED0D4] bg-white flex items-center gap-2 text-[14px] text-[#1C1E21] cursor-pointer hover:bg-[#F2F3F5]">
+    <input type="checkbox" name="only_promotable" value="true" {% if filters.only_promotable %}checked{% endif %} class="w-4 h-4 accent-[#1877F2]" />
+    Solo elegibles
+  </label>
+  <label class="h-9 px-3 rounded-[6px] border border-[#CED0D4] bg-white flex items-center gap-2 text-[14px] text-[#1C1E21] cursor-pointer hover:bg-[#F2F3F5]">
+    <input type="checkbox" name="hide_promoted" value="true" {% if filters.hide_promoted %}checked{% endif %} class="w-4 h-4 accent-[#1877F2]" />
+    Ocultar ya pautados
+  </label>
+  <button type="submit" class="h-9 px-4 rounded-[6px] bg-white border border-[#CED0D4] hover:bg-[#F2F3F5] text-[#050505] text-[14px] font-semibold transition-colors">
+    Aplicar filtros
+  </button>
+</form>
+
+<form method="get" action="/campaigns/new" id="multi-select-form">
+  <!-- Barra fija de selección múltiple -->
+  <div class="mb-4 px-4 py-3 rounded-[8px] bg-white border border-[#DADDE1] shadow-card sticky top-[76px] z-10 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 text-[14px] text-[#1C1E21]">
+      <span id="selected-count-pill" class="inline-flex items-center px-2.5 h-6 rounded-full bg-[#E7F3FF] text-[#1877F2] text-[12px] font-semibold">0 seleccionadas</span>
+      <span class="text-[#65676B] text-[13px]">Marca 1 o varias publicaciones para armar una campaña en <strong>PAUSED</strong>.</span>
+    </div>
+    <button type="submit" class="h-9 px-4 rounded-[6px] bg-[#1B74E4] hover:bg-[#1877F2] text-white text-[14px] font-semibold transition-colors whitespace-nowrap">
+      Preparar campaña
+    </button>
+  </div>
+
+  {% if not videos %}
+  <div class="p-10 text-center rounded-[8px] bg-white border border-[#DADDE1] shadow-card text-[#65676B] text-[14px]">
+    No hay publicaciones guardadas todavía. Pulsa <strong class="text-[#050505]">Sincronizar historial completo</strong> para cargar el catálogo.
+  </div>
+  {% else %}
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for v in videos %}
+    {% set is_promoted = (v.meta_video_id in promoted_ids) or (v.effective_object_story_id and v.effective_object_story_id in promoted_ids) %}
+    {% set bd = v.score_breakdown or {} %}
+    <article class="rounded-[8px] bg-white border border-[#DADDE1] shadow-card overflow-hidden flex flex-col">
+      <div class="relative aspect-[16/10] bg-[#F2F3F5] flex items-center justify-center overflow-hidden border-b border-[#DADDE1]">
+        {% if v.thumbnail_url %}
+        <img src="{{ v.thumbnail_url }}" alt="Miniatura de publicación" class="w-full h-full object-cover" loading="lazy" />
+        {% else %}
+        <span class="text-[12px] text-[#65676B]">Sin miniatura</span>
+        {% endif %}
+        <label class="absolute top-2.5 left-2.5 flex items-center gap-2 bg-white/95 hover:bg-white px-2.5 h-8 rounded-[6px] cursor-pointer border border-[#CED0D4] shadow-sm">
+          <input type="checkbox" name="video_ids" value="{{ v.meta_video_id }}" class="js-video-select w-4 h-4 accent-[#1877F2]" />
+          <span class="text-[12px] font-semibold text-[#050505]">Seleccionar</span>
+        </label>
+        <div class="absolute top-2.5 right-2.5 bg-[#1C2B33]/90 text-white text-[12px] font-semibold px-2.5 py-1 rounded-full">
+          Score {{ "%.1f"|format(v.score) }}
+        </div>
+        {% if v.duration_sec %}
+        <div class="absolute bottom-2 right-2 bg-[#050505]/75 text-white text-[11px] font-semibold px-2 py-0.5 rounded-[4px]">
+          {{ "%.0f"|format(v.duration_sec) }} s
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="p-4 flex-1 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+          {% if is_promoted %}
+          <span class="px-2 py-0.5 rounded-full bg-[#FFF4CC] text-[#7A5600] border border-[#FFBA00]/60">Ya pautado</span>
+          {% else %}
+          <span class="px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E7E34]">Disponible</span>
+          {% endif %}
+          <span class="px-2 py-0.5 rounded-full bg-[#F2F3F5] text-[#1C1E21]">{{ human_angle_label(v.suggested_angle) }}</span>
+          {% if v.placement_mode == 'facebook_only' %}
+          <span class="px-2 py-0.5 rounded-full bg-[#E7F3FF] text-[#1877F2]">Solo Facebook</span>
+          {% endif %}
+        </div>
+
+        <p class="text-[14px] text-[#050505] leading-snug line-clamp-3">{{ v.description or v.title or ("Publicación " ~ v.meta_video_id) }}</p>
+
+        <div class="flex items-center justify-between text-[12px] text-[#65676B]">
+          <span><strong class="text-[#050505]">{{ "{:,}".format(v.views) }}</strong> vistas · {{ "%.1f"|format(v.views_per_day) }} v/día</span>
+          <span>{% if v.created_time %}{{ v.created_time.strftime('%Y-%m-%d') }}{% endif %}</span>
+        </div>
+
+        <div class="p-3 rounded-[6px] bg-[#F7F8FA] border border-[#DADDE1] space-y-2">
+          <div class="text-[12px] font-semibold text-[#1C1E21]">Por qué conviene</div>
+          <div class="space-y-1.5 text-[11px] text-[#65676B]">
+            <div>
+              <div class="flex justify-between"><span>Velocidad</span><span>{{ "%.1f"|format(bd.get('velocity_pts', 0)) }}/55</span></div>
+              <div class="h-1.5 bg-[#E4E6EB] rounded-full overflow-hidden"><div class="h-1.5 bg-[#1B74E4] rounded-full" style="width: {{ ((bd.get('velocity_pts', 0) / 55.0) * 100)|round|int }}%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between"><span>Volumen</span><span>{{ "%.1f"|format(bd.get('volume_pts', 0)) }}/35</span></div>
+              <div class="h-1.5 bg-[#E4E6EB] rounded-full overflow-hidden"><div class="h-1.5 bg-[#1E7E34] rounded-full" style="width: {{ ((bd.get('volume_pts', 0) / 35.0) * 100)|round|int }}%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between"><span>Frescura</span><span>{{ "%.1f"|format(bd.get('freshness_pts', 0)) }}/10</span></div>
+              <div class="h-1.5 bg-[#E4E6EB] rounded-full overflow-hidden"><div class="h-1.5 bg-[#65676B] rounded-full" style="width: {{ ((bd.get('freshness_pts', 0) / 10.0) * 100)|round|int }}%"></div></div>
+            </div>
+          </div>
+          {% if v.reasons %}
+          <ul class="text-[11px] text-[#1C1E21] list-disc list-inside space-y-0.5 pt-0.5">
+            {% for r in v.reasons[:4] %}
+            <li>{{ r }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+
+        <div class="mt-auto pt-2 border-t border-[#E4E6EB] flex items-center justify-between text-[12px]">
+          <span class="text-[#65676B] truncate">Ref. {{ v.meta_video_id }}</span>
+          {% if v.permalink_url %}
+          <a href="{{ v.permalink_url }}" target="_blank" rel="noopener" class="text-[#1877F2] hover:underline font-medium whitespace-nowrap">Abrir publicación</a>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</form>
+
+<script>
+  (function () {
+    const checkboxes = document.querySelectorAll('.js-video-select');
+    const pill = document.getElementById('selected-count-pill');
+    function updateCount() {
+      const total = Array.from(checkboxes).filter((el) => el.checked).length;
+      if (pill) {
+        pill.textContent = total === 1 ? '1 seleccionada' : total + ' seleccionadas';
+      }
+    }
+    checkboxes.forEach((cb) => cb.addEventListener('change', updateCount));
+    updateCount();
+  })();
+</script>
+{% endblock %}

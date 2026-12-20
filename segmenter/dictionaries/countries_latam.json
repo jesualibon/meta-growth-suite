@@ -1,0 +1,69 @@
+{
+  "version": "1.0",
+  "countries": {
+    "MX": {
+      "name": "México",
+      "currency": "MXN",
+      "minor_unit_factor": 100,
+      "default_timezone": "America/Mexico_City",
+      "whatsapp_calling_code": "52",
+      "language": "es"
+    },
+    "CO": {
+      "name": "Colombia",
+      "currency": "COP",
+      "minor_unit_factor": 100,
+      "default_timezone": "America/Bogota",
+      "whatsapp_calling_code": "57",
+      "language": "es"
+    },
+    "AR": {
+      "name": "Argentina",
+      "currency": "ARS",
+      "minor_unit_factor": 100,
+      "default_timezone": "America/Argentina/Buenos_Aires",
+      "whatsapp_calling_code": "54",
+      "language": "es"
+    },
+    "CL": {
+      "name": "Chile",
+      "currency": "CLP",
+      "minor_unit_factor": 1,
+      "default_timezone": "America/Santiago",
+      "whatsapp_calling_code": "56",
+      "language": "es"
+    },
+    "PE": {
+      "name": "Perú",
+      "currency": "PEN",
+      "minor_unit_factor": 100,
+      "default_timezone": "America/Lima",
+      "whatsapp_calling_code": "51",
+      "language": "es"
+    },
+    "EC": {
+      "name": "Ecuador",
+      "currency": "USD",
+      "minor_unit_factor": 100,
+      "default_timezone": "America/Guayaquil",
+      "whatsapp_calling_code": "593",
+      "language": "es"
+    },
+    "US": {
+      "name": "Estados Unidos",
+      "currency": "USD",
+      "minor_unit_factor": 100,
+      "default_timezone": "America/New_York",
+      "whatsapp_calling_code": "1",
+      "language": "es"
+    },
+    "ES": {
+      "name": "España",
+      "currency": "EUR",
+      "minor_unit_factor": 100,
+      "default_timezone": "Europe/Madrid",
+      "whatsapp_calling_code": "34",
+      "language": "es"
+    }
+  }
+}

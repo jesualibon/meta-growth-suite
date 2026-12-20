@@ -1,0 +1,67 @@
+{
+  "version": "1.1",
+  "default_objective_key": "click_to_whatsapp",
+  "objectives": {
+    "click_to_whatsapp": {
+      "priority": 1,
+      "label": "Click-to-WhatsApp optimizado a conversaciones",
+      "objective": "OUTCOME_ENGAGEMENT",
+      "destination_type": "WHATSAPP",
+      "optimization_goal": "CONVERSATIONS",
+      "billing_event": "IMPRESSIONS",
+      "call_to_action": "WHATSAPP_MESSAGE",
+      "default_status": "PAUSED",
+      "requires_whatsapp_business_linked": true,
+      "recommended_placements_preset": "whatsapp_video_core",
+      "notes": "Objetivo principal v1.0 para maximizar conversaciones reales con compradores en WhatsApp."
+    },
+    "wa_me_traffic": {
+      "priority": 2,
+      "label": "Tráfico a enlace wa.me con intención de compra",
+      "objective": "OUTCOME_TRAFFIC",
+      "destination_type": "WEBSITE",
+      "optimization_goal": "LINK_CLICKS",
+      "fallback_optimization_goal": "LANDING_PAGE_VIEWS",
+      "billing_event": "IMPRESSIONS",
+      "call_to_action": "CONTACT_US",
+      "default_status": "PAUSED",
+      "exclude_publisher_platforms": ["audience_network"],
+      "recommended_placements_preset": "wa_me_no_audience_network",
+      "prefill_templates": [
+        "Hola, vi el video de {product} y quiero cotizar / comprar.",
+        "Hola, me interesa {product}. ¿Me compartes precio y disponibilidad?",
+        "Hola, quiero pedir {product}. ¿Tienen envío a mi ciudad?"
+      ],
+      "notes": "Objetivo alternativo cuando no hay número WhatsApp Business vinculado directamente a la página; excluye Audience Network."
+    }
+  },
+  "welcome_message_templates": {
+    "epigenetic_health": {
+      "greeting": "¡Hola! Gracias por escribir a {business_name}. Elige una opción o cuéntanos en qué te ayudamos:",
+      "ice_breakers": [
+        "¿Qué suplemento me recomiendan para mi caso específico?",
+        "¿Cuáles son los precios y paquetes disponibles?",
+        "¿Hacen envíos a mi ciudad y cómo hago mi pedido?",
+        "¿Cómo puedo comprar con precio preferencial o distribuir?"
+      ]
+    },
+    "mlm_wellness_business": {
+      "greeting": "¡Hola! Qué gusto saludarte desde {business_name}. Elige cómo prefieres empezar:",
+      "ice_breakers": [
+        "¿Cómo funciona el modelo de distribución en bienestar?",
+        "¿Qué necesito y cuáles son los paquetes para iniciar?",
+        "¿Ofrecen capacitación para hacerlo en mis tiempos libres?",
+        "Primero quiero conocer los productos y sus precios"
+      ]
+    },
+    "default": {
+      "greeting": "¡Hola! Gracias por escribir a {business_name}. Elige una opción o cuéntanos cómo podemos ayudarte:",
+      "ice_breakers": [
+        "Quiero información sobre productos de bienestar celular",
+        "¿Cuáles son los precios y envíos disponibles?",
+        "Me interesa conocer el proyecto de distribución",
+        "Quiero hablar con un asesor por WhatsApp"
+      ]
+    }
+  }
+}
