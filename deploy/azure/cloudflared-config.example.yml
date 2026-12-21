@@ -1,0 +1,16 @@
+# ==============================================================================
+# Growth Suite — Plantilla de Cloudflare Tunnel (sin abrir el puerto 8000)
+# Copia este archivo a /etc/cloudflared/config.yml y reemplaza los placeholders.
+# Recomendado combinar con Cloudflare Zero Trust Access + HTTP Basic Auth
+# (WEB_AUTH_USERNAME y WEB_AUTH_PASSWORD en .env).
+# ==============================================================================
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  - hostname: panel.example.com
+    service: http://127.0.0.1:8000
+    originRequest:
+      noTLSVerify: false
+  - service: http_status:404

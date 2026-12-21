@@ -1,0 +1,18 @@
+# ==============================================================================
+# Growth Suite — Alternativa opcional con Caddy (HTTPS automático + cabeceras)
+# Copia a /etc/caddy/Caddyfile y reemplaza panel.example.com por tu dominio.
+# Requiere abrir únicamente los puertos 80 y 443 en Azure NSG (nunca el 8000).
+# ==============================================================================
+
+panel.example.com {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    reverse_proxy 127.0.0.1:8000
+}

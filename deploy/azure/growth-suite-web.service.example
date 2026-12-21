@@ -1,0 +1,27 @@
+# ==============================================================================
+# Growth Suite — Unidad systemd de ejemplo para el panel web en 127.0.0.1:8000
+# Copia a /etc/systemd/system/growth-suite-web.service y ajusta <AZURE_USER>
+# y la ruta /opt/growth-suite si usas otro directorio.
+# ==============================================================================
+
+[Unit]
+Description=Growth Suite — Panel Web Local (FastAPI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<AZURE_USER>
+Group=<AZURE_USER>
+WorkingDirectory=/opt/growth-suite
+EnvironmentFile=/opt/growth-suite/.env
+ExecStart=/opt/growth-suite/.venv/bin/cli web --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
