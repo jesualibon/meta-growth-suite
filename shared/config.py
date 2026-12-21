@@ -67,6 +67,10 @@ class Settings(BaseSettings):
     default_timezone: str = Field(default="America/Mexico_City", alias="DEFAULT_TIMEZONE")
     enforce_paused_only: bool = Field(default=True, alias="ENFORCE_PAUSED_ONLY")
 
+    # --- Panel Web (HTTP Basic Auth) ---
+    web_auth_username: str = Field(default="", alias="WEB_AUTH_USERNAME")
+    web_auth_password: SecretStr | None = Field(default=None, alias="WEB_AUTH_PASSWORD")
+
     # --- Runtime / Storage ---
     db_path: Path = Field(default=Path("./data/meta_growth.db"), alias="DB_PATH")
     ffmpeg_path: str = Field(default="ffmpeg", alias="FFMPEG_PATH")
@@ -91,7 +95,13 @@ class Settings(BaseSettings):
             return stripped or None
         return value
 
-    @field_validator("meta_system_user_token", "meta_app_secret", "gemini_api_key", mode="before")
+    @field_validator(
+        "meta_system_user_token",
+        "meta_app_secret",
+        "gemini_api_key",
+        "web_auth_password",
+        mode="before",
+    )
     @classmethod
     def _empty_secret_to_none(cls, value: SecretStr | str | None) -> SecretStr | str | None:
         if isinstance(value, str):
@@ -105,6 +115,13 @@ class Settings(BaseSettings):
         if isinstance(value, str) and value.strip():
             return value.strip()
         return "nuestro equipo"
+
+    @field_validator("web_auth_username", mode="before")
+    @classmethod
+    def _normalize_web_auth_username(cls, value: str | None) -> str:
+        if isinstance(value, str):
+            return value.strip()
+        return ""
 
     @field_validator("meta_ad_account_id")
     @classmethod
@@ -184,6 +201,14 @@ class Settings(BaseSettings):
     def effective_whatsapp_number(self) -> str | None:
         """Retorna META_WHATSAPP_NUMBER o, si está vacío, usa META_WHATSAPP_PHONE_ID."""
         return self.meta_whatsapp_number or self.meta_whatsapp_phone_id
+
+    def has_web_auth_credentials(self) -> bool:
+        """Indica si usuario y contraseña de HTTP Basic Auth están ambos configurados."""
+        return bool(
+            self.web_auth_username
+            and self.web_auth_password is not None
+            and self.web_auth_password.get_secret_value()
+        )
 
 
 def get_settings(env_file: str | Path | None = None) -> Settings:

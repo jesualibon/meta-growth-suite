@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
+import secrets
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -9,7 +12,7 @@ from typing import Annotated, Any
 from urllib.parse import quote
 
 from fastapi import FastAPI, Form, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
@@ -29,11 +32,13 @@ from shared.models import (
     DEFAULT_LOCAL_TIMEZONE,
     BudgetLimitError,
     CampaignObjective,
+    ConfigurationError,
     MetaGrowthError,
     ValidatedTargeting,
 )
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
+LOCAL_WEB_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 
 _ANGLE_LABELS: dict[str, str] = {
     "epigenetic_health": "Bienestar / Epigenética",
@@ -154,6 +159,31 @@ def _build_draft_summary(draft: Any, *, business_name: str | None = None) -> dic
     }
 
 
+def validate_web_binding_security(host: str, settings: Settings) -> None:
+    """Valida política fail-closed de HTTP Basic Auth según el host de escucha."""
+    has_user = bool(settings.web_auth_username)
+    has_pass = settings.web_auth_password is not None and bool(
+        settings.web_auth_password.get_secret_value()
+    )
+    if has_user != has_pass:
+        raise ConfigurationError(
+            "Configura tanto WEB_AUTH_USERNAME como WEB_AUTH_PASSWORD (no solo uno)."
+        )
+    if host.strip().lower() not in LOCAL_WEB_HOSTS and not settings.has_web_auth_credentials():
+        raise ConfigurationError(
+            "Acceso bloqueado (fail-closed): para escuchar fuera de 127.0.0.1/localhost "
+            "debes configurar WEB_AUTH_USERNAME y WEB_AUTH_PASSWORD."
+        )
+
+
+def _unauthorized_response() -> PlainTextResponse:
+    return PlainTextResponse(
+        "Unauthorized",
+        status_code=401,
+        headers={"WWW-Authenticate": 'Basic realm="Growth Suite"'},
+    )
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -162,15 +192,43 @@ def create_app(
     launch_meta_client: MetaClient | None = None,
     monitor_meta_client: MetaClient | None = None,
     mock: bool = False,
+    host: str = "127.0.0.1",
 ) -> FastAPI:
     """Crea la app FastAPI local garantizando `ENFORCE_PAUSED_ONLY=True`."""
     cfg = settings or get_settings()
+    validate_web_binding_security(host, cfg)
     database = db or Database(cfg.db_path)
     database.initialize()
 
     app = FastAPI(title="Growth Suite — Panel Local", docs_url=None, redoc_url=None)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.globals["human_angle_label"] = _human_angle_label
+
+    @app.middleware("http")
+    async def http_basic_auth_middleware(request: Request, call_next: Any) -> Any:
+        if not cfg.has_web_auth_credentials():
+            return await call_next(request)
+        auth_header = request.headers.get("authorization", "")
+        if not auth_header.lower().startswith("basic "):
+            return _unauthorized_response()
+        encoded = auth_header[6:].strip()
+        try:
+            decoded = base64.b64decode(encoded, validate=True).decode("utf-8")
+        except (binascii.Error, ValueError, UnicodeDecodeError):
+            return _unauthorized_response()
+        username, sep, password = decoded.partition(":")
+        if not sep or cfg.web_auth_password is None:
+            return _unauthorized_response()
+        expected_password = cfg.web_auth_password.get_secret_value()
+        user_ok = secrets.compare_digest(
+            username.encode("utf-8"), cfg.web_auth_username.encode("utf-8")
+        )
+        pass_ok = secrets.compare_digest(
+            password.encode("utf-8"), expected_password.encode("utf-8")
+        )
+        if not (user_ok and pass_ok):
+            return _unauthorized_response()
+        return await call_next(request)
 
     def _discovery_client() -> MetaClient:
         if discovery_meta_client is not None:

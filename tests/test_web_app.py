@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import base64
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from typer.testing import CliRunner
 
+from cli.main import app as cli_app
 from segmenter.intent_parser import IntentParser, MockIntentGenerator
 from segmenter.targeting_validator import MockMetaClient, TargetingValidator
 from shared.config import Settings
 from shared.db import Database
-from shared.models import CampaignObjective, DraftStatus
+from shared.models import CampaignObjective, ConfigurationError, DraftStatus
 from web.app import create_app
 
 
@@ -172,3 +178,111 @@ def test_web_ui_white_label_schedule_copy_multi_ad_and_monitor(tmp_path: Path) -
     r_mon = client.post("/campaigns/monitor", follow_redirects=True)
     assert r_mon.status_code == 200
     assert "Monitor ejecutado" in r_mon.text
+
+
+def _basic_header(user: str, password: str) -> dict[str, str]:
+    token = base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
+    return {"Authorization": f"Basic {token}"}
+
+
+def test_web_ui_basic_auth_enforced_when_configured(tmp_path: Path) -> None:
+    db = Database(tmp_path / "web_auth.db")
+    db.initialize()
+    settings = Settings(
+        _env_file=None,
+        db_path=tmp_path / "web_auth.db",
+        max_daily_budget=Decimal("150.00"),
+        default_currency="MXN",
+        meta_page_id="100000000000000",
+        meta_ad_account_id="act_000000000000001",
+        meta_whatsapp_number="5215500000001",
+        web_auth_username="admin_test",
+        web_auth_password=SecretStr("s3cr3t-pass-value"),
+    )
+    app = create_app(settings=settings, db=db, mock=True, host="127.0.0.1")
+    client = TestClient(app)
+
+    # Sin cabecera Authorization -> 401 en GET y POST sin filtrar secretos/rutas
+    for method, url in (
+        ("GET", "/"),
+        ("GET", "/campaigns"),
+        ("POST", "/sync"),
+        ("POST", "/campaigns/create"),
+        ("POST", "/campaigns/monitor"),
+    ):
+        resp = client.request(method, url)
+        assert resp.status_code == 401, f"{method} {url} debe devolver 401"
+        assert resp.headers.get("www-authenticate") == 'Basic realm="Growth Suite"'
+        assert ".env" not in resp.text
+        assert "WEB_AUTH_" not in resp.text
+        assert str(tmp_path) not in resp.text
+
+    # Credenciales incorrectas o cabecera malformada -> 401
+    for headers in (
+        _basic_header("wrong_user", "s3cr3t-pass-value"),
+        _basic_header("admin_test", "wrong-pass"),
+        {"Authorization": "Basic not-valid-base64!!!"},
+        {"Authorization": "Bearer fake-token"},
+    ):
+        resp = client.get("/", headers=headers)
+        assert resp.status_code == 401
+        assert resp.headers.get("www-authenticate") == 'Basic realm="Growth Suite"'
+
+    # Credenciales válidas -> 200 (incluso en 127.0.0.1)
+    valid_headers = _basic_header("admin_test", "s3cr3t-pass-value")
+    r_ok = client.get("/", headers=valid_headers)
+    assert r_ok.status_code == 200
+    assert "Growth Suite" in r_ok.text
+
+    r_sync = client.post("/sync", headers=valid_headers, follow_redirects=True)
+    assert r_sync.status_code == 200
+    assert "Sincronización completada" in r_sync.text
+
+
+def test_web_ui_fail_closed_and_partial_auth_guards(tmp_path: Path) -> None:
+    db = Database(tmp_path / "web_guard.db")
+    db.initialize()
+
+    # Solo usuario (falta contraseña) -> ConfigurationError
+    partial_user = Settings(
+        _env_file=None,
+        db_path=tmp_path / "web_guard.db",
+        web_auth_username="only_user",
+        web_auth_password=None,
+    )
+    with pytest.raises(ConfigurationError, match="WEB_AUTH_USERNAME"):
+        create_app(settings=partial_user, db=db, mock=True, host="127.0.0.1")
+
+    # Solo contraseña (falta usuario) -> ConfigurationError
+    partial_pass = Settings(
+        _env_file=None,
+        db_path=tmp_path / "web_guard.db",
+        web_auth_username="",
+        web_auth_password=SecretStr("only-pass"),
+    )
+    with pytest.raises(ConfigurationError, match="WEB_AUTH_PASSWORD"):
+        create_app(settings=partial_pass, db=db, mock=True, host="127.0.0.1")
+
+    # Sin credenciales en 0.0.0.0 -> fail-closed
+    no_auth = Settings(_env_file=None, db_path=tmp_path / "web_guard.db")
+    with pytest.raises(ConfigurationError, match="fail-closed"):
+        create_app(settings=no_auth, db=db, mock=True, host="0.0.0.0")
+
+    # Sin credenciales en 127.0.0.1 -> acceso local permitido
+    local_app = create_app(settings=no_auth, db=db, mock=True, host="127.0.0.1")
+    local_client = TestClient(local_app)
+    assert local_client.get("/").status_code == 200
+
+    # CLI `cli web --host 0.0.0.0` sin credenciales -> exit 1 y nunca arranca uvicorn
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"DB_PATH={tmp_path / 'web_guard.db'}\n", encoding="utf-8")
+    runner = CliRunner()
+    with patch("uvicorn.run") as mock_uvicorn:
+        res = runner.invoke(
+            cli_app,
+            ["web", "--host", "0.0.0.0", "--mock", "--env-file", str(env_file)],
+        )
+    assert res.exit_code == 1
+    assert "WEB_AUTH_USERNAME" in res.output
+    assert "WEB_AUTH_PASSWORD" in res.output
+    mock_uvicorn.assert_not_called()

@@ -143,6 +143,8 @@ meta-growth-suite/
 .venv/bin/cli web --host 127.0.0.1 --port 8000 --mock
 ```
 
+> **Seguridad del panel web (HTTP Basic Auth):** si defines `WEB_AUTH_USERNAME` y `WEB_AUTH_PASSWORD` en `.env`, todas las rutas del panel exigen autenticación HTTP Basic incluso en `127.0.0.1`. Si no se configuran, solo se permite escuchar en `127.0.0.1` / `localhost`; intentar exponer el servidor en un host externo (como `0.0.0.0`) bloquea el arranque en modo *fail-closed*.
+
 ---
 
 ## Calidad y pruebas

@@ -1721,12 +1721,18 @@ def web_command(
     """Inicia el panel web local de `meta-growth-suite` (FastAPI + Jinja2)."""
     import uvicorn
 
-    from web.app import create_app
+    from web.app import create_app, validate_web_binding_security
 
     settings = get_settings(env_file=env_file)
-    web_app = create_app(settings=settings, mock=mock)
+    try:
+        validate_web_binding_security(host, settings)
+        web_app = create_app(settings=settings, mock=mock, host=host)
+    except ConfigurationError as exc:
+        console.print(f"[bold red]Error ({exc.__class__.__name__}):[/] {exc}")
+        raise typer.Exit(code=1) from exc
+    auth_mode = "BASIC" if settings.has_web_auth_credentials() else "LOCAL_ONLY"
     console.print(
         f"[bold green]Panel web listo en[/] http://{host}:{port} "
-        f"(modo={'MOCK' if mock else 'LIVE'}, ENFORCE_PAUSED_ONLY=True)"
+        f"(modo={'MOCK' if mock else 'LIVE'}, auth={auth_mode}, ENFORCE_PAUSED_ONLY=True)"
     )
     uvicorn.run(web_app, host=host, port=port)
